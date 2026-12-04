@@ -28,13 +28,16 @@ export function toThumbUrl(filename) {
 
 // `data` is the parsed error body — the backend sends `{ error }` (validation
 // text, English) and sometimes extra fields such as `code`/`recipeIds` for a
-// 409 INGREDIENT_IN_USE.
+// 409 INGREDIENT_IN_USE. `retryAfter` (seconds) comes with a 429 — from the
+// body or the Retry-After header.
 export class ApiError extends Error {
-  constructor(message, status, data = null) {
+  constructor(message, status, data = null, retryAfter = undefined) {
     super(message);
     this.status = status;
     this.data = data;
     this.code = data?.code;
+    const seconds = Number(data?.retryAfter ?? retryAfter);
+    this.retryAfter = Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
   }
 }
 
@@ -74,7 +77,7 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     if (response.status === 401 && token) onUnauthorized();
-    throw new ApiError(errorMessageOf(data), response.status, data);
+    throw new ApiError(errorMessageOf(data), response.status, data, response.headers.get('retry-after'));
   }
   return data;
 }
@@ -104,7 +107,7 @@ export function apiUpload(path, { fileUri, fileName, mimeType, token }) {
         return;
       }
       if (request.status === 401 && token) onUnauthorized();
-      reject(new ApiError(errorMessageOf(data), request.status, data));
+      reject(new ApiError(errorMessageOf(data), request.status, data, request.getResponseHeader('retry-after')));
     };
     request.onerror = () => reject(new ApiError('Network request failed', 0));
     request.send(formData);

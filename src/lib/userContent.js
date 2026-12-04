@@ -7,6 +7,7 @@ import { foodLogStore } from '@/store/foodLogStore';
 import { localeStore } from '@/store/localeStore';
 import { mealPlanStore } from '@/store/mealPlanStore';
 import { myRecipesStore } from '@/store/myRecipesStore';
+import { productsStore } from '@/store/productsStore';
 import { recentlyViewedStore } from '@/store/recentlyViewedStore';
 
 /**
@@ -79,7 +80,15 @@ function ingredientBody(form) {
   }
   if (form.tagIds) body.tagIds = form.tagIds;
   if (form.imageFilename !== undefined) body.image_url = form.imageFilename;
+  // With a barcode the ingredient becomes a product found by scanning; null
+  // removes it (only sent on edit — see IngredientForm).
+  if (form.barcode !== undefined) body.barcode = form.barcode;
   return body;
+}
+
+/** 400 from POST/PUT /app/ingredients because of the barcode (no error code is sent for it). */
+export function isBarcodeError(error) {
+  return error instanceof ApiError && error.status === 400 && /barcode/i.test(error.message);
 }
 
 export async function createIngredient(form) {
@@ -90,7 +99,11 @@ export async function createIngredient(form) {
 
 export async function updateIngredient(id, form) {
   const raw = await apiRequest(`/app/ingredients/${id}?lang=${lang()}`, { method: 'PUT', token: requireToken(), body: ingredientBody(form) });
-  runInAction(() => catalogStore.upsertIngredient(raw));
+  runInAction(() => {
+    catalogStore.upsertIngredient(raw);
+    // A scanned own product: keep its cached copy (recent scans) current too.
+    if (productsStore.items[id]) productsStore.put(raw, lang());
+  });
   // Recipes using it get new КБЖУ server-side — pull them in now rather than
   // waiting for the next app launch.
   catalogStore.sync(authStore.token, lang());
@@ -100,7 +113,10 @@ export async function updateIngredient(id, form) {
 /** Throws ApiError 409 (code INGREDIENT_IN_USE, data.recipeIds) if a recipe still uses it. */
 export async function deleteIngredient(id) {
   await apiRequest(`/app/ingredients/${id}`, { method: 'DELETE', token: requireToken() });
-  runInAction(() => catalogStore.removeIngredient(id));
+  runInAction(() => {
+    catalogStore.removeIngredient(id);
+    productsStore.remove(id);
+  });
 }
 
 export function isIngredientInUseError(error) {

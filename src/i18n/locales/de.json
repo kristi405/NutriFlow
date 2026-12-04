@@ -47,7 +47,10 @@
       "November",
       "Dezember"
     ],
-    "weekdaysShort": ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]
+    "weekdaysShort": ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
+    "tooManyRequests": "Zu viele Versuche. Bitte später erneut versuchen.",
+    "tooManyRequestsMinutes": "Zu viele Versuche. Versuche es in {{minutes}} Min. erneut.",
+    "tooManyRequestsSeconds": "Zu viele Versuche. Versuche es in {{seconds}} s erneut."
   },
   "auth": {
     "entry": {
@@ -567,7 +570,17 @@
     "limitReachedMessage": "Sie haben alle in Ihrem Plan enthaltenen Analysen verbraucht. Die nächste ist am {{date}} verfügbar. Der Kauf zusätzlicher Analysen folgt bald.",
     "aiConsentTitle": "An KI zur Analyse senden?",
     "aiConsentMessage": "Diese Datei wird an Google Gemini AI gesendet, um deine Laborergebnisse zu analysieren. Fahre nur fort, wenn du der Weitergabe dieser Daten zustimmst.",
-    "aiConsentAllow": "Erlauben"
+    "aiConsentAllow": "Erlauben",
+    "limitReachedNoDate": "Du hast alle Analysen deines Tarifs vorerst aufgebraucht.",
+    "limitUpgradeHint": "Das Monatsabo enthält 2 Analysen alle 30 Tage.",
+    "limitUpgradeButton": "Tarife ansehen",
+    "quotaSpent": "Limit erreicht. Nächste Analyse am {{date}}",
+    "quotaRemaining": "Verbleibende Analysen: {{remaining}} von {{limit}} (pro {{days}} Tage)",
+    "errorInProgress": "Deine vorherige Analyse wird noch ausgewertet. Bitte warte.",
+    "errorTooManyAttempts": "Zu viele Uploads heute. Bitte versuche es morgen erneut.",
+    "errorServiceBusy": "Die Analyse ist vorübergehend nicht verfügbar. Bitte versuche es später.",
+    "errorPdfTooManyPages": "Das PDF ist zu lang: höchstens 10 Seiten. Lade die Seiten mit Ergebnissen oder ein Foto hoch.",
+    "errorPdfUnreadable": "Das PDF konnte nicht geöffnet werden. Versuche eine andere Datei oder ein Foto."
   },
   "privacyPolicy": {
     "title": "Nutzungsbedingungen",
@@ -718,7 +731,11 @@
     "recipePublished": "Dein Rezept wurde zum Katalog hinzugefügt – es kann nicht mehr bearbeitet werden.",
     "recipePendingUpload": "Noch nicht in deinem Konto gespeichert – das passiert automatisch, sobald du online bist.",
     "category": "Kategorie",
-    "categoryHint": "Danach werden in Rezepten Ersatzzutaten vorgeschlagen – z. B. Fleisch durch Fisch."
+    "categoryHint": "Danach werden in Rezepten Ersatzzutaten vorgeschlagen – z. B. Fleisch durch Fisch.",
+    "barcodePlaceholder": "Barcode (optional)",
+    "barcodeHint": "Mit Barcode findet der Scanner dieses Produkt",
+    "barcodeInvalid": "Ungültiger Barcode: Ziffern prüfen (8, 12, 13 oder 14)",
+    "scanBarcode": "Scannen"
   },
   "fasting": {
     "title": "Intervallfasten",
@@ -830,5 +847,46 @@
     },
     "homePromo": "16:8 und andere Pläne – Timer und Erinnerungen",
     "homePromoHide": "Ausblenden"
+  },
+  "scanner": {
+    "title": "Barcode scannen",
+    "hint": "Richte die Kamera auf den Barcode des Produkts",
+    "torch": "Taschenlampe",
+    "enterManually": "Code manuell eingeben",
+    "manualTitle": "Code von der Verpackung",
+    "manualPlaceholder": "z. B. 4601234567893",
+    "find": "Suchen",
+    "backToCamera": "Zurück zur Kamera",
+    "recent": "Zuletzt gescannt",
+    "searching": "Produkt wird gesucht…",
+    "searchingSlow": "Die erste Suche nach einem neuen Produkt kann einige Sekunden dauern",
+    "invalid": "Barcode nicht erkannt, bitte erneut versuchen",
+    "invalidTyped": "Code prüfen: 8, 12, 13 oder 14 Ziffern",
+    "offline": "Keine Verbindung",
+    "offlineHint": "Prüfe deine Internetverbindung und versuche es erneut",
+    "retry": "Erneut versuchen",
+    "notFoundTitle": "Produkt nicht gefunden",
+    "notFoundMessage": "Füge es selbst hinzu – beim nächsten Mal wird es über den Barcode gefunden",
+    "addProduct": "Produkt hinzufügen",
+    "createHint": "Gib den Namen und die Nährwerte pro 100 g von der Verpackung ein.",
+    "scanAgain": "Weiteres scannen",
+    "permissionTitle": "Kamerazugriff erforderlich",
+    "permissionMessage": "Die Kamera wird zum Scannen von Produkt-Barcodes verwendet. Du kannst den Code auch manuell eingeben.",
+    "allowCamera": "Erlauben",
+    "openSettings": "Einstellungen öffnen",
+    "productRemoved": "Dieses Produkt wurde entfernt",
+    "amount": "Menge",
+    "pieceWeight": "1 Stk. = {{amount}} {{unit}} (Portion laut Hersteller)",
+    "portionCalories": "{{calories}} kcal für {{amount}}",
+    "sourceOff": "Daten: Open Food Facts",
+    "addToDiary": "Zum Ernährungstagebuch",
+    "addToRecipe": "Zum Rezept hinzufügen",
+    "alreadyInRecipe": "Dieses Produkt ist bereits im Rezept",
+    "myProduct": "Mein Produkt",
+    "barcode": "Barcode {{code}}",
+    "homeTitle": "Produkt scannen",
+    "homeSubtitle": "Füge ein verpacktes Produkt per Barcode zum Ernährungstagebuch hinzu",
+    "addedTitle": "Zum Tagebuch hinzugefügt",
+    "addedMessage": "{{name}} — {{calories}} kcal"
   }
 }

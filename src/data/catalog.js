@@ -29,6 +29,7 @@
 import { authStore } from '@/store/authStore';
 import { catalogStore } from '@/store/catalogStore';
 import { myRecipesStore } from '@/store/myRecipesStore';
+import { productsStore } from '@/store/productsStore';
 import { adaptCategories, adaptIngredient, adaptRecipe } from '@/lib/catalogAdapter';
 import { calculateRecipeNutrition } from '@/lib/nutrition';
 
@@ -60,9 +61,27 @@ function buildIndex(items) {
   return { list: items, byId: new Map(items.map(item => [item.id, item])) };
 }
 
-const ingredientIndex = memoizeLast((rows, slugs, userId) => {
+// Ingredients known by id without being in the catalog list: shared products
+// (kind = 'product' — never part of the catalog sync) arrive only inside the
+// recipes that use them (`ingredients[].ingredient` comes whole) or from a
+// barcode scan (productsStore). Without these a recipe with a product would
+// lose that line's КБЖУ. Guest responses strip nutrients, so rows without
+// `calories` are skipped.
+function addOffListIngredients(byId, recipeRows, productRows, slugs, userId) {
+  const add = raw => {
+    if (!raw?.id || byId.has(raw.id) || raw.calories === undefined || !isVisiblePrivate(raw, userId)) return;
+    byId.set(raw.id, adaptIngredient(raw, slugs, userId));
+  };
+  for (const recipe of recipeRows) {
+    for (const line of recipe.ingredients ?? []) add(line.ingredient);
+  }
+  for (const raw of Object.values(productRows)) add(raw);
+}
+
+const ingredientIndex = memoizeLast((rows, recipeRows, productRows, slugs, userId) => {
   const index = buildIndex(rows.filter(raw => isVisiblePrivate(raw, userId)).map(raw => adaptIngredient(raw, slugs, userId)));
   index.mine = userId ? index.list.filter(ingredient => ingredient.isOwn) : [];
+  addOffListIngredients(index.byId, recipeRows, productRows, slugs, userId);
   return index;
 });
 
@@ -76,7 +95,7 @@ const recipeIndex = memoizeLast((rows, slugs, userId) => {
 const categoryList = memoizeLast((tags, slugs) => adaptCategories(tags, slugs));
 
 function ingredients() {
-  return ingredientIndex(catalogStore.ingredients, catalogStore.tagSlugs, currentUserId());
+  return ingredientIndex(catalogStore.ingredients, catalogStore.recipes, productsStore.items, catalogStore.tagSlugs, currentUserId());
 }
 
 function recipes() {

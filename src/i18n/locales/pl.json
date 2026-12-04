@@ -47,7 +47,10 @@
       "Listopad",
       "Grudzień"
     ],
-    "weekdaysShort": ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "Sb"]
+    "weekdaysShort": ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "Sb"],
+    "tooManyRequests": "Zbyt wiele prób. Spróbuj później.",
+    "tooManyRequestsMinutes": "Zbyt wiele prób. Spróbuj za {{minutes}} min.",
+    "tooManyRequestsSeconds": "Zbyt wiele prób. Spróbuj za {{seconds}} s."
   },
   "auth": {
     "entry": {
@@ -567,7 +570,17 @@
     "limitReachedMessage": "Wykorzystano wszystkie analizy dostępne w Twoim planie. Kolejna będzie dostępna {{date}}. Zakup dodatkowych analiz pojawi się wkrótce.",
     "aiConsentTitle": "Wysłać do AI w celu analizy?",
     "aiConsentMessage": "Ten plik zostanie wysłany do Google Gemini AI w celu analizy wyników Twoich badań. Kontynuuj tylko, jeśli zgadzasz się na udostępnienie tych danych.",
-    "aiConsentAllow": "Zezwól"
+    "aiConsentAllow": "Zezwól",
+    "limitReachedNoDate": "Na razie wykorzystano wszystkie analizy z Twojego planu.",
+    "limitUpgradeHint": "Plan miesięczny obejmuje 2 analizy co 30 dni.",
+    "limitUpgradeButton": "Zobacz plany",
+    "quotaSpent": "Limit wyczerpany. Następna analiza {{date}}",
+    "quotaRemaining": "Pozostało analiz: {{remaining}} z {{limit}} (na {{days}} dni)",
+    "errorInProgress": "Poprzednia analiza jest jeszcze przetwarzana. Poczekaj.",
+    "errorTooManyAttempts": "Zbyt wiele przesłań dzisiaj. Spróbuj jutro.",
+    "errorServiceBusy": "Analiza jest chwilowo niedostępna. Spróbuj później.",
+    "errorPdfTooManyPages": "PDF jest za długi: maksymalnie 10 stron. Prześlij strony z wynikami lub zdjęcie.",
+    "errorPdfUnreadable": "Nie udało się otworzyć PDF. Spróbuj innego pliku lub zdjęcia."
   },
   "privacyPolicy": {
     "title": "Regulamin",
@@ -718,7 +731,11 @@
     "recipePublished": "Twój przepis został dodany do katalogu — nie można go już edytować.",
     "recipePendingUpload": "Jeszcze nie przesłany na Twoje konto — nastąpi to automatycznie, gdy będziesz online.",
     "category": "Kategoria",
-    "categoryHint": "Na jej podstawie proponujemy zamienniki w przepisach — np. mięso można zamienić na rybę."
+    "categoryHint": "Na jej podstawie proponujemy zamienniki w przepisach — np. mięso można zamienić na rybę.",
+    "barcodePlaceholder": "Kod kreskowy (opcjonalnie)",
+    "barcodeHint": "Z kodem kreskowym skaner znajdzie ten produkt",
+    "barcodeInvalid": "Nieprawidłowy kod: sprawdź cyfry (8, 12, 13 lub 14)",
+    "scanBarcode": "Skanuj"
   },
   "fasting": {
     "title": "Post przerywany",
@@ -830,5 +847,46 @@
     },
     "homePromo": "16:8 i inne schematy — timer i przypomnienia",
     "homePromoHide": "Ukryj"
+  },
+  "scanner": {
+    "title": "Skanuj kod kreskowy",
+    "hint": "Skieruj aparat na kod kreskowy produktu",
+    "torch": "Latarka",
+    "enterManually": "Wpisz kod ręcznie",
+    "manualTitle": "Kod z opakowania",
+    "manualPlaceholder": "np. 4601234567893",
+    "find": "Szukaj",
+    "backToCamera": "Wróć do aparatu",
+    "recent": "Ostatnio zeskanowane",
+    "searching": "Szukamy produktu…",
+    "searchingSlow": "Pierwsze wyszukiwanie nowego produktu może potrwać kilka sekund",
+    "invalid": "Nie udało się odczytać kodu, spróbuj ponownie",
+    "invalidTyped": "Sprawdź kod: 8, 12, 13 lub 14 cyfr",
+    "offline": "Brak połączenia",
+    "offlineHint": "Sprawdź internet i spróbuj ponownie",
+    "retry": "Ponów",
+    "notFoundTitle": "Nie znaleziono produktu",
+    "notFoundMessage": "Dodaj go sam — następnym razem znajdzie się po kodzie kreskowym",
+    "addProduct": "Dodaj produkt",
+    "createHint": "Wpisz nazwę i wartości odżywcze na 100 g z opakowania.",
+    "scanAgain": "Skanuj kolejny",
+    "permissionTitle": "Potrzebny dostęp do aparatu",
+    "permissionMessage": "Aparat służy do skanowania kodów kreskowych produktów. Kod możesz też wpisać ręcznie.",
+    "allowCamera": "Zezwól",
+    "openSettings": "Otwórz ustawienia",
+    "productRemoved": "Ten produkt został usunięty",
+    "amount": "Ilość",
+    "pieceWeight": "1 szt. = {{amount}} {{unit}} (porcja wg producenta)",
+    "portionCalories": "{{calories}} kcal na {{amount}}",
+    "sourceOff": "Dane: Open Food Facts",
+    "addToDiary": "Dodaj do dziennika",
+    "addToRecipe": "Dodaj do przepisu",
+    "alreadyInRecipe": "Ten produkt jest już w przepisie",
+    "myProduct": "Mój produkt",
+    "barcode": "Kod {{code}}",
+    "homeTitle": "Zeskanuj produkt",
+    "homeSubtitle": "Dodaj produkt z opakowania do dziennika po kodzie kreskowym",
+    "addedTitle": "Dodano do dziennika",
+    "addedMessage": "{{name}} — {{calories}} kcal"
   }
 }

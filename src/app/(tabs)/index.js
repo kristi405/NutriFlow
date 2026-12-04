@@ -11,6 +11,7 @@ import { MacroCard } from '@/components/home/macro-card';
 import { MealRow } from '@/components/home/meal-row';
 import { NutritionScoreCard } from '@/components/home/nutrition-score-card';
 import { FastingCard } from '@/components/home/fasting-card';
+import { ScanProductCard } from '@/components/home/scan-product-card';
 import { StepsCard } from '@/components/home/steps-card';
 import { WaterCard } from '@/components/home/water-card';
 import { WavingHand } from '@/components/home/waving-hand';
@@ -38,7 +39,6 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { articleStore } from '@/store/articleStore';
 import { authStore } from '@/store/authStore';
-import { fastingStore } from '@/store/fastingStore';
 import { localeStore } from '@/store/localeStore';
 import { subscriptionStore } from '@/store/subscriptionStore';
 import { foodLogStore } from '@/store/foodLogStore';
@@ -172,6 +172,8 @@ function HomeScreen() {
         <MacroCard label={t('home.fat')} value={total.nutrition.fat} target={targets.fat} color="#F2994A" trackColor="#FCE7D3" detailed />
         <MacroCard label={t('home.carbs')} value={total.nutrition.carbs} target={targets.carbs} color="#9B51E0" trackColor="#EEE0FA" detailed />
       </View>
+
+      <ScanProductCard date={date} />
 
       <WaterCard consumedMl={waterMl} targetMl={targets.water} onAdd={amount => addWater(date, amount)} />
 

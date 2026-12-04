@@ -1,5 +1,5 @@
 import { makeAutoObservable } from 'mobx';
-import { addDays, toDateKey, todayKey } from '@/lib/date';
+import { toDateKey, todayKey } from '@/lib/date';
 import { belongsTo, peopleStore, personTag } from './peopleStore';
 import { persistStore } from './persist';
 

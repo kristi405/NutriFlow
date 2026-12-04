@@ -47,7 +47,10 @@
       "Noviembre",
       "Diciembre"
     ],
-    "weekdaysShort": ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
+    "weekdaysShort": ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
+    "tooManyRequests": "Demasiados intentos. Inténtalo más tarde.",
+    "tooManyRequestsMinutes": "Demasiados intentos. Inténtalo en {{minutes}} min.",
+    "tooManyRequestsSeconds": "Demasiados intentos. Inténtalo en {{seconds}} s."
   },
   "auth": {
     "entry": {
@@ -567,7 +570,17 @@
     "limitReachedMessage": "Has usado todos los análisis incluidos en tu plan por ahora. El próximo estará disponible el {{date}}. Pronto podrás comprar análisis adicionales.",
     "aiConsentTitle": "¿Enviar a la IA para análisis?",
     "aiConsentMessage": "Este archivo se enviará a Google Gemini AI para analizar los resultados de tus análisis. Continúa solo si estás de acuerdo en compartir estos datos.",
-    "aiConsentAllow": "Permitir"
+    "aiConsentAllow": "Permitir",
+    "limitReachedNoDate": "Has usado todos los análisis incluidos en tu plan por ahora.",
+    "limitUpgradeHint": "El plan mensual incluye 2 análisis cada 30 días.",
+    "limitUpgradeButton": "Ver planes",
+    "quotaSpent": "Límite alcanzado. Próximo análisis el {{date}}",
+    "quotaRemaining": "Análisis restantes: {{remaining}} de {{limit}} (cada {{days}} días)",
+    "errorInProgress": "Tu análisis anterior aún se está procesando. Espera, por favor.",
+    "errorTooManyAttempts": "Demasiadas subidas hoy. Inténtalo mañana.",
+    "errorServiceBusy": "El análisis no está disponible temporalmente. Inténtalo más tarde.",
+    "errorPdfTooManyPages": "El PDF es demasiado largo: 10 páginas como máximo. Sube las páginas con resultados o una foto.",
+    "errorPdfUnreadable": "No se pudo abrir el PDF. Prueba con otro archivo o una foto."
   },
   "privacyPolicy": {
     "title": "Términos y condiciones",
@@ -718,7 +731,11 @@
     "recipePublished": "Tu receta se añadió al catálogo: ya no se puede editar.",
     "recipePendingUpload": "Aún no se ha subido a tu cuenta: se subirá automáticamente cuando tengas conexión.",
     "category": "Categoría",
-    "categoryHint": "Sirve para sugerir sustitutos en las recetas: por ejemplo, la carne se puede cambiar por pescado."
+    "categoryHint": "Sirve para sugerir sustitutos en las recetas: por ejemplo, la carne se puede cambiar por pescado.",
+    "barcodePlaceholder": "Código de barras (opcional)",
+    "barcodeHint": "Con código de barras, el escáner encontrará este producto",
+    "barcodeInvalid": "Código no válido: revisa los dígitos (8, 12, 13 o 14)",
+    "scanBarcode": "Escanear"
   },
   "fasting": {
     "title": "Ayuno intermitente",
@@ -830,5 +847,46 @@
     },
     "homePromo": "16:8 y otros planes: temporizador y recordatorios",
     "homePromoHide": "Ocultar"
+  },
+  "scanner": {
+    "title": "Escanear código de barras",
+    "hint": "Apunta la cámara al código de barras del producto",
+    "torch": "Linterna",
+    "enterManually": "Introducir código manualmente",
+    "manualTitle": "Código del envase",
+    "manualPlaceholder": "p. ej. 4601234567893",
+    "find": "Buscar",
+    "backToCamera": "Volver a la cámara",
+    "recent": "Escaneados recientemente",
+    "searching": "Buscando el producto…",
+    "searchingSlow": "La primera búsqueda de un producto nuevo puede tardar unos segundos",
+    "invalid": "No se pudo leer el código, inténtalo de nuevo",
+    "invalidTyped": "Revisa el código: 8, 12, 13 o 14 dígitos",
+    "offline": "Sin conexión",
+    "offlineHint": "Comprueba tu conexión a internet e inténtalo de nuevo",
+    "retry": "Reintentar",
+    "notFoundTitle": "Producto no encontrado",
+    "notFoundMessage": "Añádelo tú mismo: la próxima vez se encontrará por su código de barras",
+    "addProduct": "Añadir producto",
+    "createHint": "Introduce el nombre y los valores nutricionales por 100 g del envase.",
+    "scanAgain": "Escanear otro",
+    "permissionTitle": "Se necesita acceso a la cámara",
+    "permissionMessage": "La cámara se usa para escanear códigos de barras de productos. También puedes introducir el código manualmente.",
+    "allowCamera": "Permitir",
+    "openSettings": "Abrir ajustes",
+    "productRemoved": "Este producto ha sido eliminado",
+    "amount": "Cantidad",
+    "pieceWeight": "1 ud. = {{amount}} {{unit}} (porción según el fabricante)",
+    "portionCalories": "{{calories}} kcal por {{amount}}",
+    "sourceOff": "Datos: Open Food Facts",
+    "addToDiary": "Añadir al diario",
+    "addToRecipe": "Añadir a la receta",
+    "alreadyInRecipe": "Este producto ya está en la receta",
+    "myProduct": "Mi producto",
+    "barcode": "Código {{code}}",
+    "homeTitle": "Escanear un producto",
+    "homeSubtitle": "Añade un producto envasado al diario con su código de barras",
+    "addedTitle": "Añadido al diario",
+    "addedMessage": "{{name}} — {{calories}} kcal"
   }
 }

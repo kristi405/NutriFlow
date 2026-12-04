@@ -29,6 +29,7 @@ Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before 
 - Подписки: `react-native-purchases` (RevenueCat)
 - Шаги: `expo-sensors` Pedometer (только на устройстве, на сервер не уходит)
 - Голосовой поиск: `expo-speech-recognition`
+- Сканер штрихкодов: `expo-camera` (`components/product/product-scanner.js`), товары кэшируются в `store/productsStore.js` — в синхронизацию каталога они не приходят
 
 ## Структура `src/`
 

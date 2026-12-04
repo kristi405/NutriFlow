@@ -1,5 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import { apiRequest, setUnauthorizedHandler } from '@/lib/api';
+import { isRateLimitedError, rateLimitMessage } from '@/lib/apiErrors';
 import { persistStore } from './persist';
 
 class AuthStore {
@@ -66,7 +67,8 @@ class AuthStore {
     try {
       data = await apiRequest('/auth/google', { method: 'POST', body: { idToken } });
     } catch (error) {
-      throw new Error(error.message);
+      // A plain Error (not ApiError): the sign-in buttons show its message as is.
+      throw new Error(isRateLimitedError(error) ? rateLimitMessage(error) : error.message);
     }
     runInAction(() => {
       this.token = data.session.token;
@@ -85,7 +87,8 @@ class AuthStore {
         fullName: fullName ? { givenName: fullName.givenName ?? undefined, familyName: fullName.familyName ?? undefined } : undefined
       } });
     } catch (error) {
-      throw new Error(error.message);
+      // A plain Error (not ApiError): the sign-in buttons show its message as is.
+      throw new Error(isRateLimitedError(error) ? rateLimitMessage(error) : error.message);
     }
     runInAction(() => {
       this.token = data.session.token;

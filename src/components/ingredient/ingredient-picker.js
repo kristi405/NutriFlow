@@ -2,10 +2,11 @@ import { SymbolView } from '@/components/ui/symbol-view';
 import { observer } from 'mobx-react-lite';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import IngredientForm from '@/components/ingredient/ingredient-form';
 import { MineFilterToggle } from '@/components/ingredient/mine-filter-toggle';
+import ProductScanner from '@/components/product/product-scanner';
 import { ThemedText } from '@/components/themed-text';
 import { RecipeImage } from '@/components/ui/recipe-image';
 import { Spacing } from '@/constants/theme';
@@ -26,7 +27,8 @@ const MAX_RESULTS = 40;
  * the form opens in place, and the new ingredient goes straight to the
  * amount step. The amount step lets the user pick any unit the ingredient
  * converts from (g/kg/ml/l + its grams_per_unit keys), defaulting to its
- * default_unit.
+ * default_unit. The barcode button opens the product scanner: a scanned
+ * product (kind 'product') is added with the amount picked on its card.
  *
  * `onPick({ ingredient, quantity, unit })` — quantity is the raw typed string.
  * `excludeIds` — ingredients already in the recipe (the server allows each
@@ -44,6 +46,7 @@ function IngredientPicker({ visible, onClose, onPick, excludeIds = [] }) {
   const [pendingIngredient, setPendingIngredient] = useState(null);
   const [pendingQuantity, setPendingQuantity] = useState('');
   const [pendingUnit, setPendingUnit] = useState('g');
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   const ingredients = getIngredients();
   const excluded = useMemo(() => new Set(excludeIds), [excludeIds]);
@@ -79,6 +82,17 @@ function IngredientPicker({ visible, onClose, onPick, excludeIds = [] }) {
     if (created) startAmountStep(created);
   }
 
+  function handleScannedProduct({ ingredient, quantity, unit }) {
+    if (excluded.has(ingredient.id)) {
+      Alert.alert(t('scanner.alreadyInRecipe'));
+      return;
+    }
+    setIsScannerOpen(false);
+    onPick({ ingredient, quantity: String(quantity), unit });
+    reset();
+    onClose();
+  }
+
   function handleConfirm() {
     if (!pendingIngredient) return;
     onPick({ ingredient: pendingIngredient, quantity: pendingQuantity, unit: pendingUnit });
@@ -103,6 +117,9 @@ function IngredientPicker({ visible, onClose, onPick, excludeIds = [] }) {
           {mode === 'search' && <View style={styles.searchBox}>
               <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={16} tintColor={theme.textSecondary} />
               <TextInput selectionColor="#1B5E20" value={query} onChangeText={setQuery} placeholder={t('recipes.searchIngredientsPlaceholder')} placeholderTextColor={theme.textSecondary} style={styles.searchInput} autoCorrect={false} />
+              <Pressable onPress={() => setIsScannerOpen(true)} hitSlop={8} accessibilityLabel={t('scanner.title')}>
+                <SymbolView name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={22} tintColor={theme.accent} />
+              </Pressable>
             </View>}
 
           {mode === 'create' ? <ScrollView style={styles.flex1} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={styles.formContent}>
@@ -172,6 +189,7 @@ function IngredientPicker({ visible, onClose, onPick, excludeIds = [] }) {
             </Pressable>
           </Pressable>}
       </View>
+      <ProductScanner visible={isScannerOpen} onClose={() => setIsScannerOpen(false)} actionLabel={t('scanner.addToRecipe')} onConfirm={handleScannedProduct} />
     </Modal>;
 }
 

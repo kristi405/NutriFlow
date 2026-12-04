@@ -26,6 +26,7 @@ import { termsStore } from '@/store/termsStore';
 import { waterStore } from '@/store/waterStore';
 import { weightLogStore } from '@/store/weightLogStore';
 import { userDataSyncState } from '@/store/userDataSync';
+import { productsStore } from '@/store/productsStore';
 import { fastingStore } from '@/store/fastingStore';
 import { removeFamilyMember } from '@/store/peopleActions';
 import { profileStore } from '@/store/profileStore';
@@ -185,6 +186,7 @@ function ProfileScreen() {
         recentlyViewedStore.clear();
         labReportStore.reset();
         userDataSyncState.reset();
+        productsStore.reset();
         fastingStore.reset();
       }
     }]);

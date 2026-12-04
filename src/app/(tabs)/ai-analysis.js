@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from '@/components/ui/symbol-view';
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
@@ -16,9 +16,12 @@ import { GuestLockOverlay } from '@/components/ui/guest-lock-overlay';
 import { ScreenScrollView } from '@/components/ui/screen-scroll-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { ApiError } from '@/lib/api';
+import { isRateLimitedError, rateLimitMessage } from '@/lib/apiErrors';
 import { ensurePremium } from '@/lib/premium';
 import { formatReportDate } from '@/lib/labReportAdapter';
 import { analysisUsageStore } from '@/store/analysisUsageStore';
+import { authStore } from '@/store/authStore';
 import { labReportStore } from '@/store/labReportStore';
 import { localeStore } from '@/store/localeStore';
 import { profileStore } from '@/store/profileStore';
@@ -26,6 +29,27 @@ import { subscriptionStore } from '@/store/subscriptionStore';
 
 // The backend rejects anything larger (jpeg/png/webp/pdf, 5 MB).
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+// Right after a purchase the server may still see "no subscription" for up to
+// ~30 s (it asks RevenueCat) — a 402 then is retried a few times.
+const PURCHASE_SYNC_RETRY_DELAYS_MS = [5000, 10000, 15000];
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// nextAvailableAt is a UTC timestamp — shown as the local calendar day.
+function formatAvailableDate(iso, locale) {
+  return new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+}
+
+// Upload refusals the server explains with a `code` (see NUTRIFLOW_BACKEND
+// API.md, «Лимиты разбора») → the message to show. 402 and the plan limit
+// are handled separately (paywall / limit alert).
+const UPLOAD_ERROR_KEYS = {
+  ANALYSIS_IN_PROGRESS: 'aiAnalysis.errorInProgress',
+  TOO_MANY_ATTEMPTS: 'aiAnalysis.errorTooManyAttempts',
+  SERVICE_BUSY: 'aiAnalysis.errorServiceBusy',
+  PDF_TOO_MANY_PAGES: 'aiAnalysis.errorPdfTooManyPages',
+  PDF_UNREADABLE: 'aiAnalysis.errorPdfUnreadable'
+};
 
 const STEPS = [
   { icon: { ios: 'doc.badge.plus', android: 'note_add', web: 'note_add' }, titleKey: 'aiAnalysis.step1Title', subtitleKey: 'aiAnalysis.step1Subtitle' },
@@ -87,30 +111,110 @@ function AiAnalysisScreen() {
   const reports = labReportStore.visibleReports;
   const locale = localeStore.language;
 
+  const userId = authStore.currentUser?.id;
+  const { quota } = labReportStore;
+  const isQuotaSpent = quota?.remaining === 0;
+
   useEffect(() => {
     labReportStore.loadReports();
   }, []);
 
-  // Limits vary per plan (see analysisUsageStore.PLAN_LIMITS) — buying extra
-  // analyses isn't wired up yet, so once the quota's spent this just explains
-  // when the next one frees up.
+  // The server owns the limit — refresh what's left whenever the tab is shown,
+  // the account changes or a subscription is bought.
+  const isPremium = subscriptionStore.isPremium;
+  useFocusEffect(useCallback(() => {
+    if (userId) labReportStore.loadQuota();
+    // isPremium isn't read inside — it's a trigger: a purchase changes the quota.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, isPremium]));
+
+  function showLimitReached(nextAvailableAt, plan) {
+    const date = nextAvailableAt ? formatAvailableDate(nextAvailableAt, locale) : null;
+    const message = date ? t('aiAnalysis.limitReachedMessage', { date }) : t('aiAnalysis.limitReachedNoDate');
+    // A weekly plan gets 1 analysis a week; the monthly one 2 a month.
+    if (plan === 'week') {
+      Alert.alert(t('aiAnalysis.limitReachedTitle'), `${message}\n\n${t('aiAnalysis.limitUpgradeHint')}`, [{ text: t('common.close'), style: 'cancel' }, { text: t('aiAnalysis.limitUpgradeButton'), onPress: () => router.push('/paywall') }]);
+      return;
+    }
+    Alert.alert(t('aiAnalysis.limitReachedTitle'), message);
+  }
+
+  // The app's own check is only a hint for the UI — the server decides
+  // (402 / 429 on upload). Falls back to the local counter until the
+  // server's quota has loaded.
   function handleUploadPress() {
     if (!ensurePremium()) return;
-    if (subscriptionStore.isAvailable && !analysisUsageStore.canUseFreeAnalysis) {
-      Alert.alert(t('aiAnalysis.limitReachedTitle'), t('aiAnalysis.limitReachedMessage', { date: formatReportDate(analysisUsageStore.nextAvailableAt.toISOString(), locale) }));
+    if (quota) {
+      // Just bought: the server may still say "none" for a few seconds — let the upload retry.
+      if (quota.plan === 'none' && !subscriptionStore.isPremium) {
+        router.push('/paywall');
+        return;
+      }
+      if (isQuotaSpent) {
+        showLimitReached(quota.nextAvailableAt, quota.plan);
+        return;
+      }
+    } else if (subscriptionStore.isAvailable && !analysisUsageStore.canUseFreeAnalysis) {
+      showLimitReached(analysisUsageStore.nextAvailableAt.toISOString(), null);
       return;
     }
     setIsSourceSheetOpen(true);
   }
 
-  async function submitReport(file) {
-    try {
-      const report = await labReportStore.uploadReport(file);
-      if (subscriptionStore.isAvailable) analysisUsageStore.recordUse();
-      router.push({ pathname: '/lab-report/[id]', params: { id: report.id } });
-    } catch (error) {
-      Alert.alert(t('aiAnalysis.uploadErrorTitle'), error.message ?? t('aiAnalysis.uploadErrorMessage'));
+  function showUploadError(error) {
+    if (error instanceof ApiError) {
+      if (error.status === 402 && error.code === 'SUBSCRIPTION_REQUIRED') {
+        router.push('/paywall');
+        return;
+      }
+      if (error.status === 429 && error.code === 'LAB_LIMIT_REACHED') {
+        labReportStore.applyQuota(error.data);
+        showLimitReached(error.data?.nextAvailableAt, error.data?.plan);
+        return;
+      }
+      if (isRateLimitedError(error)) {
+        Alert.alert(t('aiAnalysis.uploadErrorTitle'), rateLimitMessage(error, t));
+        return;
+      }
+      const key = UPLOAD_ERROR_KEYS[error.code];
+      if (key) {
+        Alert.alert(t('aiAnalysis.uploadErrorTitle'), t(key));
+        return;
+      }
     }
+    Alert.alert(t('aiAnalysis.uploadErrorTitle'), error.message ?? t('aiAnalysis.uploadErrorMessage'));
+  }
+
+  async function submitReport(file) {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const report = await labReportStore.uploadReport(file);
+        // A failed parse doesn't count against the limit (server rule, mirrored locally).
+        if (subscriptionStore.isAvailable && !report.isFailed) analysisUsageStore.recordUse();
+        router.push({ pathname: '/lab-report/[id]', params: { id: report.id } });
+        return;
+      } catch (error) {
+        const isFreshPurchase = error instanceof ApiError && error.status === 402 && subscriptionStore.isPremium;
+        if (isFreshPurchase && attempt < PURCHASE_SYNC_RETRY_DELAYS_MS.length) {
+          await wait(PURCHASE_SYNC_RETRY_DELAYS_MS[attempt]);
+          continue;
+        }
+        showUploadError(error);
+        return;
+      }
+    }
+  }
+
+  function renderQuota() {
+    if (!quota || quota.plan === 'none' || isUploading) return null;
+    if (isQuotaSpent) {
+      return <ThemedText type="caption" color={theme.warning} style={styles.centerText}>
+          {quota.nextAvailableAt ? t('aiAnalysis.quotaSpent', { date: formatAvailableDate(quota.nextAvailableAt, locale) }) : t('aiAnalysis.limitReachedNoDate')}
+        </ThemedText>;
+    }
+    return <ThemedText type="caption" color={theme.textSecondary} style={styles.centerText}>
+        {t('aiAnalysis.quotaRemaining', { remaining: quota.remaining, limit: quota.limit, days: quota.periodDays })}
+      </ThemedText>;
   }
 
   async function handleSelectSource(source) {
@@ -206,7 +310,8 @@ function AiAnalysisScreen() {
         <ThemedText type="small" color={theme.textSecondary} style={styles.centerText}>
           {isUploading ? t('aiAnalysis.analyzingHint') : t('aiAnalysis.uploadSubtitle')}
         </ThemedText>
-        <Pressable onPress={handleUploadPress} disabled={isUploading} style={({ pressed }) => [styles.uploadButton, (pressed || isUploading) && styles.pressed]}>
+        {renderQuota()}
+        <Pressable onPress={handleUploadPress} disabled={isUploading || isQuotaSpent} style={({ pressed }) => [styles.uploadButton, (pressed || isUploading) && styles.pressed, isQuotaSpent && styles.uploadButtonDisabled]}>
           {isUploading ? <>
               <ActivityIndicator color="#ffffff" />
               <ThemedText type="smallBold" style={styles.uploadButtonText}>{t('aiAnalysis.analyzing')}</ThemedText>
@@ -422,6 +527,9 @@ const createStyles = theme => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.one
+  },
+  uploadButtonDisabled: {
+    opacity: 0.45
   },
   uploadButton: {
     flexDirection: 'row',

@@ -47,7 +47,10 @@
       "November",
       "December"
     ],
-    "weekdaysShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    "weekdaysShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    "tooManyRequests": "Too many attempts. Please try again later.",
+    "tooManyRequestsMinutes": "Too many attempts. Try again in {{minutes}} min.",
+    "tooManyRequestsSeconds": "Too many attempts. Try again in {{seconds}} s."
   },
   "auth": {
     "entry": {
@@ -567,7 +570,17 @@
     "limitReachedMessage": "You've used all the analyses included with your plan for now. The next one will be available on {{date}}. Buying extra analyses will be available soon.",
     "aiConsentTitle": "Send to AI for analysis?",
     "aiConsentMessage": "This file will be sent to Google Gemini AI to analyze your lab results. Only proceed if you agree to share this data.",
-    "aiConsentAllow": "Allow"
+    "aiConsentAllow": "Allow",
+    "limitReachedNoDate": "You've used all analyses included in your plan for now.",
+    "limitUpgradeHint": "The monthly plan includes 2 analyses every 30 days.",
+    "limitUpgradeButton": "See plans",
+    "quotaSpent": "Limit reached. Next analysis available on {{date}}",
+    "quotaRemaining": "Analyses left: {{remaining}} of {{limit}} (per {{days}} days)",
+    "errorInProgress": "Your previous analysis is still being processed. Please wait.",
+    "errorTooManyAttempts": "Too many uploads today. Please try again tomorrow.",
+    "errorServiceBusy": "Lab analysis is temporarily unavailable. Please try again later.",
+    "errorPdfTooManyPages": "The PDF is too long: 10 pages at most. Upload the pages with results or a photo.",
+    "errorPdfUnreadable": "Couldn't open the PDF. Try another file or a photo."
   },
   "privacyPolicy": {
     "title": "Terms & Conditions",
@@ -718,7 +731,11 @@
     "recipePublished": "Your recipe was added to the catalog — it can no longer be edited.",
     "recipePendingUpload": "Not uploaded to your account yet — it will be uploaded automatically when you're online.",
     "category": "Category",
-    "categoryHint": "Used to suggest replacements for this ingredient in recipes — e.g. meat can be swapped for fish."
+    "categoryHint": "Used to suggest replacements for this ingredient in recipes — e.g. meat can be swapped for fish.",
+    "barcodePlaceholder": "Barcode (optional)",
+    "barcodeHint": "With a barcode this becomes a product the scanner finds",
+    "barcodeInvalid": "Invalid barcode: check the digits (8, 12, 13 or 14)",
+    "scanBarcode": "Scan"
   },
   "fasting": {
     "title": "Intermittent fasting",
@@ -830,5 +847,46 @@
     },
     "homePromo": "16:8 and other schedules — timer and reminders",
     "homePromoHide": "Hide"
+  },
+  "scanner": {
+    "title": "Scan barcode",
+    "hint": "Point the camera at the product's barcode",
+    "torch": "Flashlight",
+    "enterManually": "Enter code manually",
+    "manualTitle": "Code from the package",
+    "manualPlaceholder": "e.g. 4601234567893",
+    "find": "Find",
+    "backToCamera": "Back to camera",
+    "recent": "Recently scanned",
+    "searching": "Looking for the product…",
+    "searchingSlow": "The first search for a new product can take a few seconds",
+    "invalid": "Couldn't read the barcode, please try again",
+    "invalidTyped": "Check the code: 8, 12, 13 or 14 digits",
+    "offline": "No connection",
+    "offlineHint": "Check your internet connection and try again",
+    "retry": "Retry",
+    "notFoundTitle": "Product not found",
+    "notFoundMessage": "Add it yourself — next time it will be found by its barcode",
+    "addProduct": "Add product",
+    "createHint": "Enter the name and nutrition per 100 g from the package.",
+    "scanAgain": "Scan another",
+    "permissionTitle": "Camera access needed",
+    "permissionMessage": "The camera is used to scan product barcodes. You can also enter the code manually.",
+    "allowCamera": "Allow",
+    "openSettings": "Open settings",
+    "productRemoved": "This product has been removed",
+    "amount": "Amount",
+    "pieceWeight": "1 pc = {{amount}} {{unit}} (manufacturer's portion)",
+    "portionCalories": "{{calories}} kcal for {{amount}}",
+    "sourceOff": "Data: Open Food Facts",
+    "addToDiary": "Add to food log",
+    "addToRecipe": "Add to recipe",
+    "alreadyInRecipe": "This product is already in the recipe",
+    "myProduct": "My product",
+    "barcode": "Barcode {{code}}",
+    "homeTitle": "Scan a product",
+    "homeSubtitle": "Add a packaged product to today's food log by its barcode",
+    "addedTitle": "Added to food log",
+    "addedMessage": "{{name}} — {{calories}} kcal"
   }
 }

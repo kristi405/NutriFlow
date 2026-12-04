@@ -19,6 +19,10 @@ class LabReportStore {
   isLoading = false;
   isUploading = false;
   hasError = false;
+  // GET /app/lab-reports/quota — { plan: week|month|year|unknown|none, limit,
+  // periodDays, used, remaining, nextAvailableAt }. The server enforces the
+  // plan's limit on upload; this is for showing what's left. null = not loaded.
+  quota = null;
 
   constructor() {
     makeAutoObservable(this, { detailCache: false }, { autoBind: true });
@@ -51,6 +55,22 @@ class LabReportStore {
     }
   }
 
+  async loadQuota() {
+    try {
+      const quota = await apiRequest('/app/lab-reports/quota', { token: authStore.token });
+      runInAction(() => {
+        this.quota = quota;
+      });
+    } catch {
+      // Keep the last known value; the upload itself is checked by the server anyway.
+    }
+  }
+
+  /** A 429 LAB_LIMIT_REACHED carries the same fields as the quota. */
+  applyQuota(data) {
+    if (data && typeof data.remaining === 'number') this.quota = { ...this.quota, ...data };
+  }
+
   async uploadReport({ uri, name, mimeType }) {
     // The analysis can take a while; the person may be switched meanwhile.
     const personId = peopleStore.currentPersonId;
@@ -67,6 +87,7 @@ class LabReportStore {
       runInAction(() => {
         this.isUploading = false;
       });
+      this.loadQuota();
     }
   }
 
@@ -105,6 +126,7 @@ class LabReportStore {
   reset() {
     this.reports = [];
     this.detailCache = new Map();
+    this.quota = null;
   }
 }
 

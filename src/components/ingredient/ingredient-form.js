@@ -3,12 +3,14 @@ import { observer } from 'mobx-react-lite';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { BarcodeCapture } from '@/components/product/barcode-capture';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { getAllergenTags, getFoodGroupTags } from '@/data/catalog';
 import { useTheme } from '@/hooks/use-theme';
+import { cleanTypedBarcode, isPlausibleBarcode } from '@/lib/barcode';
 import { formatUnit } from '@/lib/ingredientUnits';
-import { BASIC_NUTRIENTS, createIngredient, EXTRA_NUTRIENTS, INGREDIENT_UNITS, isWeightUnit, updateIngredient } from '@/lib/userContent';
+import { BASIC_NUTRIENTS, createIngredient, EXTRA_NUTRIENTS, INGREDIENT_UNITS, isBarcodeError, isWeightUnit, updateIngredient } from '@/lib/userContent';
 
 // Same per-macro colors as the recipe detail screen's stats row, so a
 // macro reads the same way everywhere it shows up in the app.
@@ -45,10 +47,12 @@ function parseNumber(value) {
  * Create or edit the user's own ingredient (POST/PUT /app/ingredients).
  *
  * `ingredient` — the view model to edit (omit to create); `initialName`
- * pre-fills the name when creating (e.g. from a search query).
+ * pre-fills the name when creating (e.g. from a search query),
+ * `initialBarcode` the barcode (a scanned product that wasn't found).
+ * With a barcode the ingredient becomes a product the scanner finds.
  * `onSaved(raw)` gets the server's ingredient row (already in the local cache).
  */
-function IngredientForm({ ingredient, initialName = '', onSaved, onCancel }) {
+function IngredientForm({ ingredient, initialName = '', initialBarcode = '', onSaved, onCancel }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -56,6 +60,8 @@ function IngredientForm({ ingredient, initialName = '', onSaved, onCancel }) {
   const foodGroupTags = getFoodGroupTags();
 
   const [name, setName] = useState(ingredient?.name ?? initialName);
+  const [barcode, setBarcode] = useState(ingredient?.barcode ?? initialBarcode);
+  const [isScanningBarcode, setIsScanningBarcode] = useState(false);
   const [unit, setUnit] = useState(ingredient?.defaultUnit ?? 'g');
   const [gramsPerUnitByUnit, setGramsPerUnitByUnit] = useState(() => {
     const entries = Object.entries(ingredient?.gramsPerUnit ?? {}).map(([key, grams]) => [key, toInputValue(grams)]);
@@ -74,6 +80,9 @@ function IngredientForm({ ingredient, initialName = '', onSaved, onCancel }) {
   const needsUnitWeight = !isWeightUnit(unit);
   const unitWeight = parseNumber(gramsPerUnitByUnit[unit] ?? '');
   const nameError = showValidation && !name.trim();
+  const cleanBarcode = cleanTypedBarcode(barcode);
+  const isBarcodeValid = !cleanBarcode || isPlausibleBarcode(cleanBarcode);
+  const barcodeError = showValidation && !isBarcodeValid;
   const unitWeightError = showValidation && needsUnitWeight && !(unitWeight > 0);
   const invalidNutrients = Object.entries(nutrients).filter(([, value]) => value !== '' && !(parseNumber(value) >= 0)).map(([key]) => key);
 
@@ -98,7 +107,7 @@ function IngredientForm({ ingredient, initialName = '', onSaved, onCancel }) {
   async function handleSave() {
     setShowValidation(true);
     setServerError(null);
-    if (!name.trim() || (needsUnitWeight && !(unitWeight > 0)) || invalidNutrients.length > 0) return;
+    if (!name.trim() || (needsUnitWeight && !(unitWeight > 0)) || invalidNutrients.length > 0 || !isBarcodeValid) return;
 
     // Keep weights of other units the ingredient already had, so recipe lines
     // using them stay valid; only the current unit's weight is taken from the form.
@@ -114,13 +123,15 @@ function IngredientForm({ ingredient, initialName = '', onSaved, onCancel }) {
       nutrients: Object.fromEntries(Object.entries(nutrients).map(([key, value]) => [key, value === '' ? 0 : parseNumber(value)])),
       tagIds
     };
+    // Create: only with a code. Edit: only when changed — null removes it.
+    if (ingredient ? cleanBarcode !== (ingredient.barcode ?? '') : cleanBarcode) form.barcode = cleanBarcode || null;
 
     setIsSaving(true);
     try {
       const raw = ingredient ? await updateIngredient(ingredient.id, form) : await createIngredient(form);
       onSaved?.(raw);
     } catch (error) {
-      setServerError(error.status === 0 ? t('userContent.offline') : error.message);
+      setServerError(error.status === 0 ? t('userContent.offline') : isBarcodeError(error) ? t('userContent.barcodeInvalid') : error.message);
     } finally {
       setIsSaving(false);
     }
@@ -143,6 +154,22 @@ function IngredientForm({ ingredient, initialName = '', onSaved, onCancel }) {
       <View style={styles.field}>
         <TextInput selectionColor="#1B5E20" value={name} onChangeText={setName} maxLength={100} placeholder={t('userContent.ingredientNamePlaceholder')} placeholderTextColor={theme.textSecondary + '80'} style={[styles.nameInput, nameError && styles.inputError]} />
         {nameError && <ThemedText type="caption" color={theme.error}>{t('userContent.nameRequired')}</ThemedText>}
+      </View>
+
+      <View style={styles.field}>
+        <View style={[styles.inputRow, styles.barcodeRow, barcodeError && styles.inputError]}>
+          <SymbolView name={{ ios: 'barcode', android: 'barcode', web: 'barcode' }} size={18} tintColor={theme.textSecondary} />
+          <TextInput selectionColor="#1B5E20" value={barcode} onChangeText={setBarcode} keyboardType="number-pad" maxLength={20} placeholder={t('userContent.barcodePlaceholder')} placeholderTextColor={theme.textSecondary + '80'} style={styles.numberInput} />
+          <Pressable onPress={() => setIsScanningBarcode(true)} hitSlop={8} style={styles.scanBarcodeButton} accessibilityLabel={t('scanner.title')}>
+            <SymbolView name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={18} tintColor="#ffffff" />
+            <ThemedText type="caption" color="#ffffff" style={styles.scanBarcodeText}>{t('userContent.scanBarcode')}</ThemedText>
+          </Pressable>
+        </View>
+        <BarcodeCapture visible={isScanningBarcode} onClose={() => setIsScanningBarcode(false)} onCode={code => {
+          setBarcode(code);
+          setIsScanningBarcode(false);
+        }} />
+        <ThemedText type="caption" color={barcodeError ? theme.error : theme.textSecondary}>{barcodeError ? t('userContent.barcodeInvalid') : t('userContent.barcodeHint')}</ThemedText>
       </View>
 
       <View style={styles.sectionCard}>
@@ -352,6 +379,23 @@ const createStyles = theme => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two
+  },
+  barcodeRow: {
+    paddingLeft: Spacing.three,
+    paddingRight: 6,
+    paddingVertical: 4
+  },
+  scanBarcodeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: theme.accent,
+    borderRadius: 10,
+    paddingHorizontal: Spacing.two + 2,
+    paddingVertical: 6
+  },
+  scanBarcodeText: {
+    fontWeight: '700'
   },
   unitWeightInput: {
     width: 110

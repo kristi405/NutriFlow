@@ -109,6 +109,11 @@ export function adaptIngredient(raw, slugs, currentUserId) {
     tags: (raw.tags || []).map(({ id, name }) => ({ id, name })),
     // Raw file name (not the full URL) — what PUT /app/ingredients expects back.
     imageFilename: raw.image_url || undefined,
+    // Products found by barcode are ingredients too (see «Товары по штрихкоду»):
+    // kind 'product' vs 'basic', source 'catalog' | 'user' | 'openfoodfacts'.
+    barcode: raw.barcode ?? null,
+    kind: raw.kind ?? 'basic',
+    source: raw.source ?? 'catalog',
     ...ownershipOf(raw, currentUserId)
   };
 }

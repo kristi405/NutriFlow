@@ -15,7 +15,7 @@
       "infoPlist": {
         "UIDesignRequiresCompatibility": true,
         "NSPhotoLibraryUsageDescription": "NutriFlow uses your photo library so you can set a profile photo, attach lab result images for AI analysis, and add photos to your recipes.",
-        "NSCameraUsageDescription": "NutriFlow uses your camera so you can take a photo for your recipe.",
+        "NSCameraUsageDescription": "NutriFlow uses your camera to scan product barcodes and to take photos for your recipes.",
         "NSSpeechRecognitionUsageDescription": "Allow NutriFlow to use speech recognition for voice search.",
         "NSMicrophoneUsageDescription": "Allow NutriFlow to use the microphone for voice search."
       }
@@ -30,7 +30,8 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.nutriFlow",
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
       ],
       "blockedPermissions": [
         "com.google.android.gms.permission.AD_ID"
@@ -76,6 +77,13 @@
         {
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#4CAF50"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "NutriFlow uses your camera to scan product barcodes and to take photos for your recipes.",
+          "recordAudioAndroid": false
         }
       ]
     ],

@@ -11,6 +11,7 @@ import { PersonSwitcher } from '@/components/people/person-switcher';
 import { AllergenWarning } from '@/components/allergen-warning';
 import { MealRow } from '@/components/home/meal-row';
 import IngredientForm from '@/components/ingredient/ingredient-form';
+import ProductScanner from '@/components/product/product-scanner';
 import { MineFilterToggle } from '@/components/ingredient/mine-filter-toggle';
 import { ShoppingRangeModal } from '@/components/meal-plan/shopping-range-modal';
 import { WeeklyMenuModal } from '@/components/meal-plan/weekly-menu-modal';
@@ -33,6 +34,7 @@ import { GUEST_MOCK_PROFILE } from '@/lib/guestMockProfile';
 import { recipeImageUri, recipeThumbUri } from '@/lib/recipeImage';
 import { calculateDailyTargets, calculateRecipeNutrition, planItemNutrition, scaleForServings, scaleIngredient } from '@/lib/nutrition';
 import { ensurePremium } from '@/lib/premium';
+import { productFoodLogFields } from '@/lib/products';
 import { authStore } from '@/store/authStore';
 import { foodLogStore } from '@/store/foodLogStore';
 import { mealPlanStore } from '@/store/mealPlanStore';
@@ -97,6 +99,7 @@ function MealPlanScreen() {
   const [pendingSnackIngredient, setPendingSnackIngredient] = useState(null);
   const [snackAmount, setSnackAmount] = useState('');
   const [editingSnackId, setEditingSnackId] = useState(null);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isShoppingRangeOpen, setIsShoppingRangeOpen] = useState(false);
   // Swipe left/right on the calendar header to move a week at a time. Only
   // claims the gesture once it's clearly horizontal, so it doesn't fight the
@@ -287,6 +290,7 @@ function MealPlanScreen() {
     setIsCreatingSnackIngredient(false);
     setPendingSnackIngredient(null);
     setSnackAmount('');
+    setIsScannerOpen(false);
   }
 
   const snackPickerItems = useMemo(() => {
@@ -334,13 +338,21 @@ function MealPlanScreen() {
     setIsAddSnackModalOpen(true);
   }
 
-  // `profile` is the full nutrition breakdown when the snack came from a dish or
-  // ingredient; quick/custom calorie snacks have none and count as calories only.
-  function commitSnack(label, calories, profile) {
+  // A scanned product — see productFoodLogFields.
+  function handleScannedProduct(pick) {
+    setIsScannerOpen(false);
+    const { label, manualCalories, profile, productId } = productFoodLogFields(pick, formatUnit(t, pick.unit));
+    commitSnack(label, manualCalories, profile, { productId });
+  }
+
+  // `profile` is the full nutrition breakdown when the snack came from a dish,
+  // ingredient or product; quick/custom calorie snacks have none and count as
+  // calories only. `extra` — e.g. { productId } of a scanned product.
+  function commitSnack(label, calories, profile, extra = {}) {
     if (editingSnackId) {
-      foodLogStore.updateEntry(editingSnackId, { label, manualCalories: calories, profile: undefined });
+      foodLogStore.updateEntry(editingSnackId, { label, manualCalories: calories, profile, productId: extra.productId });
     } else {
-      foodLogStore.logMeal({ date, mealType: 'snack', label, manualCalories: calories, profile });
+      foodLogStore.logMeal({ date, mealType: 'snack', label, manualCalories: calories, profile, ...extra });
     }
     closeSnackModal();
   }
@@ -537,6 +549,9 @@ function MealPlanScreen() {
               <Pressable onPress={() => { setSnackPickerMode(current => current === 'ingredient' ? null : 'ingredient'); setSnackQuery(''); setSnackOnlyMine(false); setIsCreatingSnackIngredient(false); setPendingSnackIngredient(null); }} style={[styles.snackPickerButton, snackPickerMode === 'ingredient' && styles.snackPickerButtonActive]}>
                 <ThemedText type="smallBold" color={snackPickerMode === 'ingredient' ? '#ffffff' : theme.accent}>{t('mealPlan.chooseIngredient')}</ThemedText>
               </Pressable>
+              <Pressable onPress={() => setIsScannerOpen(true)} style={styles.scanButton} accessibilityLabel={t('scanner.title')}>
+                <SymbolView name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={20} tintColor={theme.accent} />
+              </Pressable>
             </View>
 
             {snackPickerMode !== null && !isCreatingSnackIngredient && <TextInput selectionColor="#1B5E20" value={snackQuery} onChangeText={setSnackQuery} placeholder={t(snackPickerMode === 'dish' ? 'mealPlan.searchDishPlaceholder' : 'mealPlan.searchIngredientPlaceholder')} placeholderTextColor={theme.textSecondary} style={[styles.snackSearchInput, { color: theme.text, borderColor: theme.border }]} />}
@@ -592,6 +607,7 @@ function MealPlanScreen() {
           </Pressable>
         </Pressable>}
         </Pressable>
+        <ProductScanner visible={isScannerOpen} onClose={() => setIsScannerOpen(false)} actionLabel={t('scanner.addToDiary')} onConfirm={handleScannedProduct} />
       </Modal>
     </View>
   </GuestLockOverlay>;
@@ -839,6 +855,14 @@ const createStyles = theme => StyleSheet.create({
   },
   snackPickerButtonActive: {
     backgroundColor: theme.accent
+  },
+  scanButton: {
+    width: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: theme.accent,
+    borderRadius: 999
   },
   snackLabelWrapper: {
     flex: 1,
